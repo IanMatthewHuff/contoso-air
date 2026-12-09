@@ -1,9 +1,14 @@
 "use client";
 
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import AirportData from "@/data/airports.json";
 import { Airport } from "@/types/flight";
-import { buildFlightSearchURL } from "@/utils/mockBookingGenerator";
+import {
+  buildFlightSearchURL,
+  getFlightSearchValidationError,
+} from "@/utils/mockBookingGenerator";
+import type { TripType } from "@/utils/mockBookingGenerator";
 
 const airports: Airport[] = AirportData.sort((a, b) =>
   a.city.localeCompare(b.city)
@@ -11,19 +16,36 @@ const airports: Airport[] = AirportData.sort((a, b) =>
 
 const Book = () => {
   const router = useRouter();
+  const [tripType, setTripType] = useState<TripType>("round-trip");
+  const [departDate, setDepartDate] = useState("");
+  const [returnDate, setReturnDate] = useState("");
+  const [searchError, setSearchError] = useState<string | null>(null);
 
   const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const form = e.currentTarget;
-    const url = buildFlightSearchURL({
+    const options = {
       from: (form.querySelector("#from") as HTMLSelectElement)?.value,
       to: (form.querySelector("#to") as HTMLSelectElement)?.value,
       passengers:
         (form.querySelector("#passengers") as HTMLSelectElement)?.value || "1",
-      depart: (form.querySelector("#depart") as HTMLInputElement)?.value,
-      ret: (form.querySelector("#return") as HTMLInputElement)?.value,
-    });
-    if (url) router.push(url);
+      depart: departDate,
+      ret: tripType === "round-trip" ? returnDate : null,
+      tripType,
+    };
+    const validationError = getFlightSearchValidationError(options);
+    if (validationError) {
+      setSearchError(validationError);
+      return;
+    }
+
+    const url = buildFlightSearchURL(options);
+    if (!url) {
+      setSearchError("Unable to search flights. Please check your selection.");
+      return;
+    }
+    setSearchError(null);
+    router.push(url);
   };
 
   return (
@@ -43,21 +65,30 @@ const Book = () => {
       >
         <div className="flex flex-wrap items-center gap-3">
           <div
-            className="inline-flex rounded-full bg-gray-100 p-1 text-sm font-medium select-none"
-            aria-label="Trip type (static)"
+            className="inline-flex rounded-full bg-gray-100 p-1 text-sm font-medium"
+            role="group"
+            aria-label="Trip type"
           >
-            {["Round trip", "One way", "Multi-city"].map((t) => {
-              const active = t === "Round trip";
+            {([
+              ["round-trip", "Round trip"],
+              ["one-way", "One way"],
+            ] as const).map(([type, label]) => {
+              const active = tripType === type;
               return (
-                <span
-                  key={t}
-                  aria-disabled="true"
+                <button
+                  key={type}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => {
+                    setTripType(type);
+                    setSearchError(null);
+                  }}
                   className={`relative rounded-full px-4 py-1.5 ${
                     active ? "bg-blue-600 text-white shadow" : "text-gray-600"
                   }`}
                 >
-                  {t}
-                </span>
+                  {label}
+                </button>
               );
             })}
           </div>
@@ -89,6 +120,8 @@ const Book = () => {
             <select
               id="from"
               defaultValue=""
+              required
+              onChange={() => setSearchError(null)}
               className="w-full appearance-none rounded-lg border-0 ring-1 ring-inset ring-gray-300 bg-white px-3 py-3 text-sm font-medium text-gray-900 shadow-sm focus:ring-2 focus:ring-blue-500"
             >
               <option value="" disabled>
@@ -112,6 +145,8 @@ const Book = () => {
             <select
               id="to"
               defaultValue=""
+              required
+              onChange={() => setSearchError(null)}
               className="w-full appearance-none rounded-lg border-0 ring-1 ring-inset ring-gray-300 bg-white px-3 py-3 text-sm font-medium text-gray-900 shadow-sm focus:ring-2 focus:ring-blue-500"
             >
               <option value="" disabled>
@@ -134,23 +169,46 @@ const Book = () => {
             <input
               id="depart"
               type="date"
+              value={departDate}
+              required
+              onChange={(event) => {
+                setDepartDate(event.currentTarget.value);
+                setSearchError(null);
+              }}
               className="w-full rounded-lg border-0 ring-1 ring-inset ring-gray-300 bg-white px-3 py-3 text-sm font-medium text-gray-900 shadow-sm focus:ring-2 focus:ring-blue-500"
             />
           </div>
-          <div className="group relative">
-            <label
-              htmlFor="return"
-              className="block text-xs font-semibold uppercase tracking-wide text-gray-700 mb-1"
-            >
-              Return date
-            </label>
-            <input
-              id="return"
-              type="date"
-              className="w-full rounded-lg border-0 ring-1 ring-inset ring-gray-300 bg-white px-3 py-3 text-sm font-medium text-gray-900 shadow-sm focus:ring-2 focus:ring-blue-500"
-            />
-          </div>
+          {tripType === "round-trip" && (
+            <div className="group relative">
+              <label
+                htmlFor="return"
+                className="block text-xs font-semibold uppercase tracking-wide text-gray-700 mb-1"
+              >
+                Return date
+              </label>
+              <input
+                id="return"
+                type="date"
+                value={returnDate}
+                min={departDate || undefined}
+                required
+                onChange={(event) => {
+                  setReturnDate(event.currentTarget.value);
+                  setSearchError(null);
+                }}
+                className="w-full rounded-lg border-0 ring-1 ring-inset ring-gray-300 bg-white px-3 py-3 text-sm font-medium text-gray-900 shadow-sm focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+          )}
           <div className="md:col-span-4 flex justify-end pt-1">
+            {searchError && (
+              <p
+                className="mr-auto self-center text-sm text-red-600"
+                role="alert"
+              >
+                {searchError}
+              </p>
+            )}
             <button
               type="submit"
               className="inline-flex items-center justify-center rounded-lg bg-blue-600 px-7 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-blue-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"

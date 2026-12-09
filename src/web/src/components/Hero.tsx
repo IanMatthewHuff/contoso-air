@@ -1,10 +1,14 @@
 "use client";
 
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import ChatButton from "@/components/ChatButton";
 import AirportData from "@/data/airports.json";
 import { Airport } from "@/types/flight";
-import { buildFlightSearchURL } from "@/utils/mockBookingGenerator";
+import {
+  buildFlightSearchURL,
+  getFlightSearchValidationError,
+} from "@/utils/mockBookingGenerator";
 
 const airports: Airport[] = AirportData.sort((a, b) =>
   a.city.localeCompare(b.city)
@@ -15,18 +19,33 @@ const fieldBase =
 
 const Hero = () => {
   const router = useRouter();
+  const [departDate, setDepartDate] = useState("");
+  const [searchError, setSearchError] = useState<string | null>(null);
+
   const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const form = e.currentTarget;
-    const url = buildFlightSearchURL({
+    const options = {
       from: (form.querySelector("#from") as HTMLSelectElement)?.value,
       to: (form.querySelector("#to") as HTMLSelectElement)?.value,
-      depart: (form.querySelector("#depart") as HTMLInputElement)?.value,
+      depart: departDate,
       ret: (form.querySelector("#return") as HTMLInputElement)?.value,
       passengers:
         (form.querySelector("#passengers") as HTMLSelectElement)?.value || "1",
-    });
-    if (url) router.push(url);
+    };
+    const validationError = getFlightSearchValidationError(options);
+    if (validationError) {
+      setSearchError(validationError);
+      return;
+    }
+
+    const url = buildFlightSearchURL(options);
+    if (!url) {
+      setSearchError("Unable to search flights. Please check your selection.");
+      return;
+    }
+    setSearchError(null);
+    router.push(url);
   };
   return (
     <section
@@ -50,6 +69,8 @@ const Hero = () => {
           <select
             id="from"
             aria-label="From"
+            required
+            onChange={() => setSearchError(null)}
             className={`${fieldBase} lg:flex-1`}
             defaultValue=""
           >
@@ -65,6 +86,8 @@ const Hero = () => {
           <select
             id="to"
             aria-label="To"
+            required
+            onChange={() => setSearchError(null)}
             className={`${fieldBase} lg:flex-1`}
             defaultValue=""
           >
@@ -81,12 +104,20 @@ const Hero = () => {
             id="depart"
             type="date"
             aria-label="Departure date"
+            value={departDate}
+            required
+            onChange={(event) => {
+              setDepartDate(event.currentTarget.value);
+              setSearchError(null);
+            }}
             className={`${fieldBase} lg:flex-1`}
           />
           <input
             id="return"
             type="date"
             aria-label="Return date"
+            min={departDate || undefined}
+            onChange={() => setSearchError(null)}
             className={`${fieldBase} lg:flex-1`}
           />
           <select
@@ -148,6 +179,11 @@ const Hero = () => {
             );
           })}
         </div>
+        {searchError && (
+          <p className="mt-4 text-sm text-white" role="alert">
+            {searchError}
+          </p>
+        )}
       </div>
       <div></div>
     </section>
