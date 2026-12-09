@@ -1,12 +1,18 @@
 "use client";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useRef } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Booking from "@/components/Booking";
 import { useBooking } from "@/components/BookingProvider";
 import AirportData from "@/data/airports.json";
 import { Airport, BookingRecord, BookingDetail } from "@/types/flight";
-import { generateBookingRef } from "@/utils/mockBookingGenerator";
 import { useAuth } from "@/components/AuthProvider";
+
+const IDEMPOTENCY_STORAGE_KEY = "bookingIdempotencyAttempt";
+
+interface PurchaseAttempt {
+  fingerprint: string;
+  key: string;
+}
 
 const PurchasePage = () => {
   const searchParams = useSearchParams();
@@ -14,6 +20,7 @@ const PurchasePage = () => {
 
   const [purchasing, setPurchasing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const purchaseAttemptRef = useRef<PurchaseAttempt | null>(null);
   const fromCode = searchParams.get("fromCode");
   const toCode = searchParams.get("toCode");
   const dpa = searchParams.get("dpa");
@@ -92,22 +99,89 @@ const PurchasePage = () => {
     setPurchasing(true);
     setError(null);
     try {
+      const requestDetails = {
+        passengers,
+        outboundId: outbound!.id,
+        inboundId: inbound?.id || null,
+        fromCode: fromAirport!.code,
+        toCode: toAirport!.code,
+        departISO: dpa,
+        returnISO: searchParams.get("dpb"),
+        user: user ? { username: user.username } : null,
+      };
+      const fingerprint = JSON.stringify(requestDetails);
+      let attempt =
+        purchaseAttemptRef.current?.fingerprint === fingerprint
+          ? purchaseAttemptRef.current
+          : null;
+      if (!attempt) {
+        try {
+          const stored = sessionStorage.getItem(IDEMPOTENCY_STORAGE_KEY);
+          if (stored) {
+            const parsed: unknown = JSON.parse(stored);
+            if (
+              parsed &&
+              typeof parsed === "object" &&
+              "fingerprint" in parsed &&
+              parsed.fingerprint === fingerprint &&
+              "key" in parsed &&
+              typeof parsed.key === "string"
+            ) {
+              attempt = { fingerprint, key: parsed.key };
+            }
+          }
+        } catch {
+          // Session storage is optional; the in-memory key still protects retries.
+        }
+      }
+      if (!attempt) {
+        attempt = { fingerprint, key: crypto.randomUUID() };
+      }
+      purchaseAttemptRef.current = attempt;
+      try {
+        sessionStorage.setItem(
+          IDEMPOTENCY_STORAGE_KEY,
+          JSON.stringify(attempt)
+        );
+      } catch {
+        // Session storage is optional; the in-memory key still protects retries.
+      }
+
       const res = await fetch("/api/book", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          passengers,
-          outboundId: outbound!.id,
-          inboundId: inbound?.id || null,
-          total,
-          user: user ? { username: user.username } : null,
+          ...requestDetails,
+          idempotencyKey: attempt.key,
         }),
       });
-      const data = await res.json();
-      const bookingRef: string =
-        searchParams.get("bookingRef") ||
-        data.bookingRef ||
-        generateBookingRef();
+      const data: {
+        ok?: boolean;
+        bookingRef?: unknown;
+        total?: unknown;
+        error?: unknown;
+      } = await res.json();
+      if (
+        !res.ok ||
+        data.ok !== true ||
+        typeof data.bookingRef !== "string" ||
+        typeof data.total !== "number"
+      ) {
+        setError(
+          typeof data.error === "string"
+            ? data.error
+            : "Failed to complete purchase. Please try again."
+        );
+        return;
+      }
+      const bookingRef = data.bookingRef;
+      const confirmedTotal = data.total;
+      purchaseAttemptRef.current = null;
+      try {
+        sessionStorage.removeItem(IDEMPOTENCY_STORAGE_KEY);
+      } catch {
+        // A stale key is harmless because each new selection has a new fingerprint.
+      }
       try {
         // Clear any in-progress selection now that booking is finalized
         window.localStorage.removeItem("bookingSelection");
@@ -119,7 +193,7 @@ const PurchasePage = () => {
           passengers,
           outboundId: outbound!.id,
           inboundId: inbound?.id || null,
-          total,
+          total: confirmedTotal,
           user: user ? { username: user.username } : null,
         };
         // Unified persisted booking detail (superset of BookingRecord)
