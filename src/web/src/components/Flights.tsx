@@ -25,13 +25,34 @@ const Flights = ({
   const [selectedOutbound, setSelectedOutbound] = useState<Flight | null>(null);
   const [selectedInbound, setSelectedInbound] = useState<Flight | null>(null);
 
+  const availableInbound = selectedOutbound
+    ? inbound.filter(
+        (flight) =>
+          new Date(flight.depart).getTime() >
+          new Date(selectedOutbound.arrive).getTime()
+      )
+    : inbound;
   const totalPrice =
     (selectedOutbound ? selectedOutbound.price : 0) +
     (selectedInbound ? selectedInbound.price : 0);
 
   const perPassenger = totalPrice * passengers;
 
-  const ready = selectedOutbound && (inbound.length === 0 || selectedInbound);
+  const ready =
+    selectedOutbound &&
+    (inbound.length === 0 ||
+      availableInbound.some((flight) => flight.id === selectedInbound?.id));
+
+  const selectOutbound = (flight: Flight) => {
+    setSelectedOutbound(flight);
+    if (
+      selectedInbound &&
+      new Date(selectedInbound.depart).getTime() <=
+        new Date(flight.arrive).getTime()
+    ) {
+      setSelectedInbound(null);
+    }
+  };
 
   return (
     <section className="w-full md:pt-16 pb-4 md:pb-10 px-5 sm:px-8">
@@ -55,7 +76,7 @@ const Flights = ({
                 key={f.id}
                 flight={f}
                 selected={selectedOutbound?.id === f.id}
-                onSelect={setSelectedOutbound}
+                onSelect={selectOutbound}
                 formatDuration={formatDuration}
               />
             ))}
@@ -66,8 +87,11 @@ const Flights = ({
             <h2 className="text-lg font-semibold mb-3">
               Select returning flight
             </h2>
+            <p className="mb-3 text-xs text-gray-500">
+              Return flights must depart after your outbound arrival.
+            </p>
             <ul className="space-y-3">
-              {inbound.map((f) => (
+              {availableInbound.map((f) => (
                 <FlightOption
                   key={f.id}
                   flight={f}
@@ -77,6 +101,12 @@ const Flights = ({
                 />
               ))}
             </ul>
+            {selectedOutbound && availableInbound.length === 0 && (
+              <p role="status" className="mt-3 text-sm text-red-600">
+                No return flights depart after your arrival. Choose a later
+                return date.
+              </p>
+            )}
           </div>
         )}
         <div className="flex items-center justify-between pt-2 border-t border-gray-200">

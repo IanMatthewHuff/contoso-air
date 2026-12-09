@@ -4,6 +4,7 @@ export interface Airport {
   city: string;
   country: string;
   state: string;
+  timeZone: string;
 }
 
 export interface Flight {
