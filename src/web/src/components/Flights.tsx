@@ -1,25 +1,30 @@
 "use client";
 import { useState } from "react";
 import FlightOption from "@/components/FlightOption";
+import FlexibleDateCalendar from "@/components/FlexibleDateCalendar";
 import { Flight, Airport } from "@/types/flight";
 
 interface FlightsProps {
   outbound: Flight[];
   inbound?: Flight[];
+  departureDate: string;
   passengers: number;
   fromAirport: Airport;
   toAirport: Airport;
   formatDuration: (minutes: number) => string;
+  onDepartureDateChange: (date: string) => void;
   onComplete?: (selection: { outbound: Flight; inbound?: Flight }) => void;
 }
 
 const Flights = ({
   outbound,
   inbound = [],
+  departureDate,
   passengers,
   fromAirport,
   toAirport,
   formatDuration,
+  onDepartureDateChange,
   onComplete,
 }: FlightsProps) => {
   const [selectedOutbound, setSelectedOutbound] = useState<Flight | null>(null);
@@ -43,6 +48,14 @@ const Flights = ({
           {fromAirport.city} ({fromAirport.code}) → {toAirport.city} (
           {toAirport.code}){inbound.length > 0 && " (Round trip)"}
         </p>
+      </div>
+      <div className="mx-auto mb-6 w-full max-w-6xl">
+        <FlexibleDateCalendar
+          departureDate={departureDate}
+          fromAirport={fromAirport}
+          toAirport={toAirport}
+          onDateSelect={onDepartureDateChange}
+        />
       </div>
       <div className="mx-auto w-full max-w-6xl rounded-3xl bg-white/70 backdrop-blur supports-[backdrop-filter]:bg-white/60 ring-1 ring-gray-200 shadow-sm px-5 sm:px-6 py-4 md:py-5 space-y-10">
         <div>

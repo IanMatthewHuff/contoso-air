@@ -15,6 +15,41 @@ async function waitForPurchaseEnabled(page: Page) {
 }
 
 test.describe('End-to-end booking flow', () => {
+  test('traveler can compare nearby fares and change the departure date', async ({ page }) => {
+    const params = new URLSearchParams({
+      fromCode: 'LAX',
+      toCode: 'HNL',
+      passengers: '1',
+      dpa: '2025-09-09T07:00:00.000Z',
+      dpb: '2025-09-26T07:00:00.000Z',
+    });
+    await page.goto(`/book/flights?${params.toString()}`);
+
+    const fareCalendar = page.getByRole('region', { name: 'Flexible date fares' });
+    await expect(fareCalendar).toBeVisible();
+    await expect(
+      fareCalendar.getByRole('button', { name: /Choose departure date 2025-09-09/ })
+    ).toHaveAttribute('aria-pressed', 'true');
+    await expect(
+      fareCalendar.getByRole('button', { name: /Choose departure date 2025-09-08/ })
+    ).toBeVisible();
+
+    await fareCalendar
+      .getByRole('button', { name: /Choose departure date 2025-09-10/ })
+      .click();
+
+    await expect.poll(() => new URL(page.url()).searchParams.get('dpa')).toBe(
+      '2025-09-10T07:00:00.000Z'
+    );
+    await expect.poll(() => new URL(page.url()).searchParams.get('dpb')).toBe(
+      '2025-09-27T07:00:00.000Z'
+    );
+    await expect(
+      page.getByRole('button', { name: /Choose departure date 2025-09-10/ })
+    ).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('button', { name: /^CA123 / })).toBeVisible();
+  });
+
   test('user can login and book two trips', async ({ page }) => {
     await page.goto('/');
 
