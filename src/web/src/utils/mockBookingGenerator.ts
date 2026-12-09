@@ -23,20 +23,73 @@ export function hashSeat(id: string) {
 //  - from: origin IATA code (required)
 //  - to: destination IATA code (required)
 //  - depart: date string YYYY-MM-DD (required)
-//  - ret: optional return date string YYYY-MM-DD
+//  - ret: return date string YYYY-MM-DD (required for round trips)
 //  - passengers: number (default 1)
 // Returns path beginning with /book/flights?...
-export function buildFlightSearchURL(opts: {
+export type TripType = "round-trip" | "one-way";
+
+type FlightSearchOptions = {
   from: string | undefined | null;
   to: string | undefined | null;
   depart: string | undefined | null;
   ret?: string | undefined | null;
   passengers?: string | number | null;
-}): string | null {
-  const { from, to, depart, ret, passengers } = opts;
-  if (!from || !to || !depart) return null;
+  tripType?: TripType;
+};
+
+export function getTodayISODate(): string {
+  const today = new Date();
+  const month = String(today.getMonth() + 1).padStart(2, "0");
+  const day = String(today.getDate()).padStart(2, "0");
+  return `${today.getFullYear()}-${month}-${day}`;
+}
+
+function isValidISODate(value: string | null | undefined): value is string {
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = new Date(`${value}T00:00:00.000Z`);
+  return (
+    !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value
+  );
+}
+
+export function getFlightSearchValidationError(
+  opts: FlightSearchOptions
+): string | null {
+  const { from, to, depart, ret, tripType } = opts;
+  if (!from || !to) return "Select a departure and destination airport.";
+  if (from === to)
+    return "Choose different departure and destination airports.";
+  if (!isValidISODate(depart)) return "Select a valid departure date.";
+  if (depart < getTodayISODate())
+    return "Departure date cannot be in the past.";
+
+  const requiresReturn = tripType ? tripType === "round-trip" : Boolean(ret);
+  if (requiresReturn) {
+    if (!isValidISODate(ret)) return "Select a valid return date.";
+    if (ret < depart)
+      return "Return date must be on or after the departure date.";
+  }
+
+  return null;
+}
+
+export function buildFlightSearchURL(
+  opts: FlightSearchOptions
+): string | null {
+  if (
+    getFlightSearchValidationError(opts) ||
+    !opts.from ||
+    !opts.to ||
+    !opts.depart
+  ) {
+    return null;
+  }
+  const { from, to, depart, ret, passengers, tripType } = opts;
+  const isRoundTrip = tripType
+    ? tripType === "round-trip"
+    : Boolean(ret);
   const dpa = `${depart}T07:00:00.000Z`;
-  const dpb = ret ? `${ret}T07:00:00.000Z` : '';
+  const dpb = isRoundTrip ? `${ret}T07:00:00.000Z` : "";
   const params = new URLSearchParams();
   params.set('fromCode', from);
   params.set('toCode', to);
