@@ -29,11 +29,14 @@ export interface BookingRecord {
   user?: { username?: string } | null;
 }
 
+export type BookingStatus = "confirmed" | "cancelled";
+
 // Extended booking shape used for local persistence and UI rendering.
 // This flattens what previously was split across several ad-hoc types
 // (PersistedBooking, StoredBookingLite, etc.) while keeping the lean
 // BookingRecord shape for API payloads.
 export interface BookingDetail extends BookingRecord {
+  status?: BookingStatus;
   outboundFlight: Flight;
   inboundFlight?: Flight | null;
   fromAirport: Airport;

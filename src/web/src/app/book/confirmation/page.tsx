@@ -177,34 +177,7 @@ const ConfirmationPage = () => {
           </div>
           <div className="flex gap-3">
             <button
-              onClick={() => {
-                try {
-                  // Remove only the booking being viewed
-                  const raw = window.localStorage.getItem("bookings");
-                  if (raw && persisted?.ref) {
-                    const arr = JSON.parse(raw);
-                    if (Array.isArray(arr)) {
-                      const next = (arr as unknown[]).filter((b) => {
-                        if (!b || typeof b !== "object") return true;
-                        const candidate = b as {
-                          ref?: string;
-                          record?: { ref?: string };
-                        };
-                        if (candidate.ref)
-                          return candidate.ref !== persisted.ref;
-                        if (candidate.record?.ref)
-                          return candidate.record.ref !== persisted.ref;
-                        return true;
-                      });
-                      window.localStorage.setItem(
-                        "bookings",
-                        JSON.stringify(next)
-                      );
-                    }
-                  }
-                } catch {}
-                router.push("/");
-              }}
+              onClick={() => router.push("/")}
               className="rounded-lg border border-gray-300 bg-white text-sm font-medium px-4 py-2.5 hover:bg-gray-50"
             >
               Home
