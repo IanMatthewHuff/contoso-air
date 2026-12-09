@@ -51,6 +51,40 @@ const FlightPage = () => {
     });
   }, [fromAirport, toAirport, dpa, dpb]);
 
+  const changeDepartureDate = (date: string) => {
+    if (!dpa) return;
+
+    const currentDeparture = new Date(dpa);
+    if (Number.isNaN(currentDeparture.getTime())) return;
+
+    const [year, month, day] = date.split("-").map(Number);
+    const previousDay = Date.UTC(
+      currentDeparture.getUTCFullYear(),
+      currentDeparture.getUTCMonth(),
+      currentDeparture.getUTCDate()
+    );
+    const selectedDay = Date.UTC(year, month - 1, day);
+    const dayDifference = Math.round(
+      (selectedDay - previousDay) / (24 * 60 * 60 * 1000)
+    );
+
+    currentDeparture.setUTCFullYear(year, month - 1, day);
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("dpa", currentDeparture.toISOString());
+
+    if (dpb) {
+      const currentReturn = new Date(dpb);
+      if (!Number.isNaN(currentReturn.getTime())) {
+        currentReturn.setUTCDate(currentReturn.getUTCDate() + dayDifference);
+        params.set("dpb", currentReturn.toISOString());
+      }
+    }
+
+    params.delete("outboundId");
+    params.delete("inboundId");
+    router.push(`/book/flights?${params.toString()}`);
+  };
+
   if (!fromCode || !toCode || !dpa || !fromAirport || !toAirport) {
     return (
       <p className="p-6 text-sm text-red-600">
@@ -61,12 +95,15 @@ const FlightPage = () => {
 
   return (
     <Flights
+      key={`${dpa}|${dpb || ""}`}
       outbound={outbound}
       inbound={inbound}
+      departureDate={dpa}
       passengers={passengers}
       fromAirport={fromAirport}
       toAirport={toAirport}
       formatDuration={(mins) => minutesToDuration(mins)}
+      onDepartureDateChange={changeDepartureDate}
       onComplete={({ outbound: o, inbound: i }) => {
         selectFlights(o, i || null);
         const params = new URLSearchParams(searchParams.toString());
