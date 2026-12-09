@@ -2,16 +2,19 @@
   {
     "id": 0,
     "name": "Hawaii",
+    "airportCode": "HNL",
     "imageUrl": "/images/cities/hawaii.jpg"
   },
   {
     "id": 2,
     "name": "Paris",
+    "airportCode": "CDG",
     "imageUrl": "/images/cities/paris.jpg"
   },
   {
     "id": 3,
     "name": "Barcelona",
+    "airportCode": "BCN",
     "imageUrl": "/images/cities/barcelona.jpg"
   }
 ]

@@ -1,9 +1,17 @@
 import BookingForm from "@/components/BookingForm";
 
-const BookPage = () => {
+interface BookPageProps {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}
+
+const BookPage = async ({ searchParams }: BookPageProps) => {
+  const { to } = await searchParams;
+
   return (
     <div>
-      <BookingForm />
+      <BookingForm
+        initialDestinationCode={typeof to === "string" ? to : undefined}
+      />
     </div>
   );
 };
