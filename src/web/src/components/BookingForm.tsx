@@ -9,8 +9,17 @@ const airports: Airport[] = AirportData.sort((a, b) =>
   a.city.localeCompare(b.city)
 );
 
-const Book = () => {
+interface BookingFormProps {
+  initialDestinationCode?: string;
+}
+
+const Book = ({ initialDestinationCode }: BookingFormProps) => {
   const router = useRouter();
+  const destinationCode = airports.some(
+    (airport) => airport.code === initialDestinationCode,
+  )
+    ? initialDestinationCode
+    : "";
 
   const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -111,7 +120,7 @@ const Book = () => {
             </label>
             <select
               id="to"
-              defaultValue=""
+              defaultValue={destinationCode}
               className="w-full appearance-none rounded-lg border-0 ring-1 ring-inset ring-gray-300 bg-white px-3 py-3 text-sm font-medium text-gray-900 shadow-sm focus:ring-2 focus:ring-blue-500"
             >
               <option value="" disabled>
