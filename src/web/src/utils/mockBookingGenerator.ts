@@ -35,8 +35,8 @@ export function buildFlightSearchURL(opts: {
 }): string | null {
   const { from, to, depart, ret, passengers } = opts;
   if (!from || !to || !depart) return null;
-  const dpa = `${depart}T07:00:00.000Z`;
-  const dpb = ret ? `${ret}T07:00:00.000Z` : '';
+  const dpa = depart;
+  const dpb = ret || '';
   const params = new URLSearchParams();
   params.set('fromCode', from);
   params.set('toCode', to);

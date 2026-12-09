@@ -1,5 +1,11 @@
 "use client";
 import { Flight } from "@/types/flight";
+import {
+  formatAirportDate,
+  formatAirportTime,
+  getAirportTimeZone,
+  getLocalDayOffset,
+} from "@/utils/timeZone";
 
 interface FlightOptionProps {
   flight: Flight;
@@ -14,6 +20,17 @@ const FlightOption = ({
   onSelect,
   formatDuration,
 }: FlightOptionProps) => {
+  const departureTimeZone = getAirportTimeZone(flight.from);
+  const arrivalTimeZone = getAirportTimeZone(flight.to);
+  const dayOffset = getLocalDayOffset(
+    flight.depart,
+    departureTimeZone,
+    flight.arrive,
+    arrivalTimeZone
+  );
+  const arrivalDayLabel =
+    dayOffset > 0 ? ` +${dayOffset}` : dayOffset < 0 ? ` ${dayOffset}` : "";
+
   return (
     <li key={flight.id}>
       <button
@@ -38,15 +55,14 @@ const FlightOption = ({
           </div>
           <div className="flex flex-col text-sm">
             <span className="leading-tight">
-              {new Date(flight.depart).toLocaleTimeString([], {
-                hour: "2-digit",
-                minute: "2-digit",
-              })}{" "}
+              {formatAirportTime(flight.depart, departureTimeZone)}{" "}
               →{" "}
-              {new Date(flight.arrive).toLocaleTimeString([], {
-                hour: "2-digit",
-                minute: "2-digit",
-              })}
+              {formatAirportTime(flight.arrive, arrivalTimeZone)}
+            </span>
+            <span className="text-xs text-gray-500 leading-tight">
+              {formatAirportDate(flight.depart, departureTimeZone)} →{" "}
+              {formatAirportDate(flight.arrive, arrivalTimeZone)}
+              {arrivalDayLabel}
             </span>
             <span className="text-xs text-gray-500 leading-tight">
               {formatDuration(flight.durationMinutes)}

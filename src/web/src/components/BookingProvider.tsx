@@ -15,6 +15,11 @@ import { generateMockFlights } from "@/utils/mockFlightGenerator";
 const STORAGE_KEY = "bookingSelection";
 const STORAGE_VERSION = 1;
 
+function getFlightSearchDate(flight: Flight | null) {
+  if (!flight) return null;
+  return flight.id.slice(flight.flightNumber.length + 1);
+}
+
 interface Selection {
   outbound: Flight | null;
   inbound: Flight | null;
@@ -189,8 +194,8 @@ export function BookingProvider({ children }: { children: ReactNode }) {
       inboundId: inbound?.id || null,
       fromCode: outbound?.from.code || null,
       toCode: outbound?.to.code || null,
-      dpa: outbound?.depart || null,
-      dpb: inbound?.depart || null,
+      dpa: getFlightSearchDate(outbound),
+      dpb: getFlightSearchDate(inbound),
     };
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));

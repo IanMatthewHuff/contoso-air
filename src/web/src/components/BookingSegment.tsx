@@ -2,19 +2,11 @@ import { Flight } from "@/types/flight";
 import { minutesToDuration } from "@/utils/mockFlightGenerator";
 
 import { hashSeat } from "@/utils/mockBookingGenerator";
-
-// Format boarding style with 12h clock: DDMMM h:mm AM (e.g., 07SEP 9:15 AM)
-function formatBoardingDateTime(iso: string) {
-  const d = new Date(iso);
-  const day = String(d.getDate()).padStart(2, "0");
-  const month = d.toLocaleString("en-US", { month: "short" }).toUpperCase();
-  let hrs = d.getHours();
-  const mins = String(d.getMinutes()).padStart(2, "0");
-  const ampm = hrs >= 12 ? "PM" : "AM";
-  hrs = hrs % 12;
-  if (hrs === 0) hrs = 12;
-  return `${day}${month} ${hrs}:${mins} ${ampm}`;
-}
+import {
+  formatBoardingDateTime,
+  getAirportTimeZone,
+  getLocalDayOffset,
+} from "@/utils/timeZone";
 
 const BookingSegment = ({
   label,
@@ -23,6 +15,15 @@ const BookingSegment = ({
   label: string;
   flight: Flight;
 }) => {
+  const departureTimeZone = getAirportTimeZone(flight.from);
+  const arrivalTimeZone = getAirportTimeZone(flight.to);
+  const dayOffset = getLocalDayOffset(
+    flight.depart,
+    departureTimeZone,
+    flight.arrive,
+    arrivalTimeZone
+  );
+
   return (
     <div className="relative rounded-xl border border-dashed border-gray-200 p-4 md:p-5 bg-white/60">
       <div className="flex items-start justify-between mb-4">
@@ -42,7 +43,7 @@ const BookingSegment = ({
             {flight.from.city}, {flight.from.state}
           </span>
           <span className="text-sm font-semibold mt-2">
-            {formatBoardingDateTime(flight.depart)}
+            {formatBoardingDateTime(flight.depart, departureTimeZone)}
           </span>
         </div>
         <div className="col-span-2 flex items-center justify-center">
@@ -58,7 +59,8 @@ const BookingSegment = ({
             {flight.to.city}, {flight.to.state}
           </span>
           <span className="text-sm font-semibold mt-2">
-            {formatBoardingDateTime(flight.arrive)}
+            {formatBoardingDateTime(flight.arrive, arrivalTimeZone)}
+            {dayOffset > 0 ? ` +${dayOffset}` : dayOffset < 0 ? ` ${dayOffset}` : ""}
           </span>
         </div>
       </div>

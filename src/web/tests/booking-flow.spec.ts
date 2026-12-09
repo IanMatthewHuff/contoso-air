@@ -15,6 +15,32 @@ async function waitForPurchaseEnabled(page: Page) {
 }
 
 test.describe('End-to-end booking flow', () => {
+  test('shows airport-local schedule times and only valid same-day returns', async ({ page }) => {
+    await page.goto(
+      '/book/flights?fromCode=LAX&toCode=SYD&dpa=2025-03-09&passengers=1'
+    );
+    await expect(
+      page.getByRole('button', { name: /^CA123 / })
+    ).toContainText('7:00 AM PDT');
+
+    await page.goto(
+      '/book/flights?fromCode=LAX&toCode=SYD&dpa=2025-12-09&dpb=2025-12-09&passengers=1'
+    );
+    const overnightFlight = page.getByRole('button', { name: /^CA123 / });
+    await expect(overnightFlight).toContainText('7:00 AM PST');
+    await expect(overnightFlight).toContainText('+1');
+    await overnightFlight.click();
+    await expect(
+      page.getByText('No return flights depart after your arrival. Choose a later return date.')
+    ).toBeVisible();
+
+    await page.goto(
+      '/book/flights?fromCode=LAX&toCode=HNL&dpa=2025-09-09&dpb=2025-09-09&passengers=1'
+    );
+    await page.getByRole('button', { name: /^CA202 / }).click();
+    await expect(page.getByRole('button', { name: /^CA789 / })).toBeVisible();
+  });
+
   test('user can login and book two trips', async ({ page }) => {
     await page.goto('/');
 
