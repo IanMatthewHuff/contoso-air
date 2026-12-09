@@ -136,7 +136,10 @@ const ConfirmationPage = () => {
                         <p className="text-xs text-gray-500">
                           Seat:{" "}
                           <span className="font-medium">
-                            {hashSeat(flight.id)}
+                            {(idx === 0
+                              ? persisted?.seats?.outbound
+                              : persisted?.seats?.inbound
+                            )?.join(", ") || hashSeat(flight.id)}
                           </span>
                         </p>
                       </div>

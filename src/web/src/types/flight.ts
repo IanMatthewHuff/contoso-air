@@ -25,6 +25,10 @@ export interface BookingRecord {
   passengers: number;
   outboundId: string;
   inboundId?: string | null;
+  seats?: {
+    outbound: string[];
+    inbound?: string[];
+  };
   total: number;
   user?: { username?: string } | null;
 }

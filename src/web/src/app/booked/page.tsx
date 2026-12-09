@@ -114,6 +114,7 @@ const BookedPage = () => {
               total,
               outboundFlight,
               inboundFlight,
+              seats,
             } = b;
             return (
               <li
@@ -146,9 +147,17 @@ const BookedPage = () => {
                   </div>
                 </div>
                 <div className="space-y-5">
-                  <BookingSegment label="OUTBOUND" flight={outboundFlight} />
+                  <BookingSegment
+                    label="OUTBOUND"
+                    flight={outboundFlight}
+                    seats={seats?.outbound}
+                  />
                   {inboundFlight && (
-                    <BookingSegment label="RETURN" flight={inboundFlight} />
+                    <BookingSegment
+                      label="RETURN"
+                      flight={inboundFlight}
+                      seats={seats?.inbound}
+                    />
                   )}
                 </div>
               </li>
