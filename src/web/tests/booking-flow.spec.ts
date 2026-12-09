@@ -51,8 +51,19 @@ test.describe('End-to-end booking flow', () => {
     // Ensure booking is confirmed
     await expect(page.getByText('Booking confirmed')).toBeVisible();
 
-    // Go to booked list
+    // The confirmation page's Home action should preserve the booking history.
+    await page.getByRole('button', { name: 'Home' }).click();
     await page.getByRole('link', { name: 'My Booked' }).click();
+    await expect(page.getByText('Confirmed', { exact: true })).toBeVisible();
+    await page.getByRole('link', { name: /View details for booking/ }).first().click();
+    await expect(page.getByRole('heading', { name: 'Booking details' })).toBeVisible();
+    await page.getByRole('button', { name: 'Cancel booking' }).click();
+    await expect(page.getByRole('alertdialog')).toBeVisible();
+    await expect(page.getByText('Confirmed', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Confirm cancellation' }).click();
+    await expect(page.getByText(/This booking has been cancelled/)).toBeVisible();
+    await page.getByRole('link', { name: /Back to bookings/ }).click();
+    await expect(page.getByText('Cancelled', { exact: true })).toBeVisible();
 
     // Back home via brand link
     await page.getByRole('link', { name: 'Contoso Air Home' }).click();

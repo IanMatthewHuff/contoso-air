@@ -1,9 +1,11 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { useEffect, useMemo } from "react";
 import { useAuth } from "@/components/AuthProvider";
 import { useRouter } from "next/navigation";
 import BookingSegment from "@/components/BookingSegment";
 import { BookingDetail } from "@/types/flight";
+import { useBookingHistory } from "@/utils/bookingStorage";
 
 const BookedPage = () => {
   const { isAuthenticated, loading: authLoading, user } = useAuth();
@@ -21,27 +23,7 @@ const BookedPage = () => {
     }
   }, [isAuthenticated, authLoading, router]);
 
-  const [bookings] = useState<BookingDetail[]>(() => {
-    try {
-      const raw =
-        typeof window !== "undefined"
-          ? window.localStorage.getItem("bookings")
-          : null;
-      if (!raw) return [];
-      const arr = JSON.parse(raw);
-      if (!Array.isArray(arr)) return [];
-      return arr.filter(
-        (b): b is BookingDetail =>
-          b &&
-          typeof b === "object" &&
-          "ref" in b &&
-          "outboundFlight" in b &&
-          "fromAirport" in b
-      );
-    } catch {
-      return [];
-    }
-  });
+  const bookings = useBookingHistory();
 
   const mine = useMemo(() => {
     if (!user) return [] as BookingDetail[];
@@ -150,6 +132,24 @@ const BookedPage = () => {
                   {inboundFlight && (
                     <BookingSegment label="RETURN" flight={inboundFlight} />
                   )}
+                </div>
+                <div className="mt-5 flex items-center justify-between gap-4 border-t border-gray-200 pt-4">
+                  <span
+                    className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                      b.status === "cancelled"
+                        ? "bg-red-100 text-red-800"
+                        : "bg-green-100 text-green-800"
+                    }`}
+                  >
+                    {b.status === "cancelled" ? "Cancelled" : "Confirmed"}
+                  </span>
+                  <Link
+                    href={`/booked/${encodeURIComponent(ref)}`}
+                    className="text-sm font-semibold text-blue-700 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                    aria-label={`View details for booking ${ref}`}
+                  >
+                    View details
+                  </Link>
                 </div>
               </li>
             );

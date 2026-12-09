@@ -125,6 +125,7 @@ const PurchasePage = () => {
         // Unified persisted booking detail (superset of BookingRecord)
         const persisted: BookingDetail = {
           ...bookingRecord,
+          status: "confirmed",
           // flatten flights & airports to avoid nested redundant objects
           outboundFlight: outbound!,
           inboundFlight: inbound || null,
