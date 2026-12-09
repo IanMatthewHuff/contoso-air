@@ -14,7 +14,76 @@ async function waitForPurchaseEnabled(page: Page) {
   return purchase;
 }
 
+function dateFromToday(offsetDays: number) {
+  const date = new Date();
+  date.setDate(date.getDate() + offsetDays);
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
 test.describe('End-to-end booking flow', () => {
+  test('one-way searches hide the return date and reject invalid routes', async ({ page }) => {
+    await page.goto('/book');
+
+    const roundTrip = page.getByRole('button', { name: 'Round trip' });
+    const oneWay = page.getByRole('button', { name: 'One way' });
+    await expect(roundTrip).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByLabel('Return date')).toBeVisible();
+
+    await oneWay.click();
+    await expect(oneWay).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByLabel('Return date')).toHaveCount(0);
+
+    await page.getByLabel('From').selectOption('LAX');
+    await page.getByLabel('To', { exact: true }).selectOption('LAX');
+    await page.getByLabel('Depart date').fill(dateFromToday(10));
+    await page.getByRole('button', { name: 'Find flights' }).click();
+    await expect(page.getByRole('alert')).toHaveText(
+      'Choose different departure and destination airports.'
+    );
+    await expect(page).toHaveURL(/\/book$/);
+
+    await page.getByLabel('To', { exact: true }).selectOption('HNL');
+    await page.getByRole('button', { name: 'Find flights' }).click();
+    await expect(page).toHaveURL(/\/book\/flights\?/);
+    await expect(page).not.toHaveURL(/dpb=/);
+    await expect(
+      page.getByRole('heading', { name: 'Select returning flight' })
+    ).toHaveCount(0);
+  });
+
+  test('round-trip searches reject dates before departure', async ({ page }) => {
+    await page.goto('/book');
+    await page.getByLabel('From').selectOption('LAX');
+    await page.getByLabel('To', { exact: true }).selectOption('HNL');
+
+    const depart = dateFromToday(14);
+    const earlierReturn = dateFromToday(13);
+    const departureInput = page.getByLabel('Depart date');
+    const returnInput = page.getByLabel('Return date');
+    await departureInput.fill(dateFromToday(-1));
+    await returnInput.fill(dateFromToday(1));
+    await page.getByRole('button', { name: 'Find flights' }).click();
+    await expect(page.getByRole('alert')).toHaveText(
+      'Departure date cannot be in the past.'
+    );
+    await expect(page).toHaveURL(/\/book$/);
+
+    await departureInput.fill(depart);
+    await returnInput.fill(earlierReturn);
+
+    await expect(returnInput).toHaveAttribute('min', depart);
+    expect(
+      await returnInput.evaluate(
+        (input: HTMLInputElement) => input.validity.rangeUnderflow
+      )
+    ).toBe(true);
+
+    await page.getByRole('button', { name: 'Find flights' }).click();
+    await expect(page).toHaveURL(/\/book$/);
+  });
+
   test('user can login and book two trips', async ({ page }) => {
     await page.goto('/');
 
@@ -35,8 +104,8 @@ test.describe('End-to-end booking flow', () => {
     // First trip LAX -> HNL
     await page.getByLabel('From').selectOption('LAX');
     await page.getByLabel('To', { exact: true }).selectOption('HNL');
-    await page.getByLabel('Depart date').fill('2025-09-09');
-    await page.getByLabel('Return date').fill('2025-09-26');
+    await page.getByLabel('Depart date').fill(dateFromToday(10));
+    await page.getByLabel('Return date').fill(dateFromToday(17));
     await page.getByRole('button', { name: 'Find flights' }).click();
     // Wait for flights to render
     await expect(page.getByRole('button', { name: /^CA123 / })).toBeVisible();
@@ -61,8 +130,8 @@ test.describe('End-to-end booking flow', () => {
     // Hero uses aria-label Departure date / Return date
     await page.getByLabel('From').selectOption('LAX');
     await page.getByLabel('To', { exact: true }).selectOption('CDG');
-    await page.getByLabel('Departure date').fill('2025-09-30');
-    await page.getByLabel('Return date').fill('2025-10-10');
+    await page.getByLabel('Departure date').fill(dateFromToday(30));
+    await page.getByLabel('Return date').fill(dateFromToday(40));
     await page.getByRole('button', { name: 'Search Flights' }).click();
     await expect(page.getByRole('button', { name: /^CA202 / })).toBeVisible();
 
