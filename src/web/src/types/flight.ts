@@ -27,6 +27,18 @@ export interface BookingRecord {
   inboundId?: string | null;
   total: number;
   user?: { username?: string } | null;
+  changeHistory?: BookingChange[];
+}
+
+export interface BookingChange {
+  createdAt: number;
+  segment: "outbound" | "inbound";
+  previousFlightId: string;
+  newFlightId: string;
+  fareDifferenceCents: number;
+  changeFeeCents: number;
+  amountDueCents: number;
+  creditCents: number;
 }
 
 // Extended booking shape used for local persistence and UI rendering.

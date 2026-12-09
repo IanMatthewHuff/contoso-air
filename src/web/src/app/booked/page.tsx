@@ -151,6 +151,46 @@ const BookedPage = () => {
                     <BookingSegment label="RETURN" flight={inboundFlight} />
                   )}
                 </div>
+                <div className="mt-5 flex flex-wrap gap-3 border-t border-gray-100 pt-4">
+                  <a
+                    href={`/booked/change?ref=${encodeURIComponent(
+                      ref
+                    )}&segment=outbound`}
+                    className="text-sm font-semibold text-blue-700 hover:text-blue-800 underline underline-offset-2"
+                  >
+                    Change outbound flight
+                  </a>
+                  {inboundFlight && (
+                    <a
+                      href={`/booked/change?ref=${encodeURIComponent(
+                        ref
+                      )}&segment=inbound`}
+                      className="text-sm font-semibold text-blue-700 hover:text-blue-800 underline underline-offset-2"
+                    >
+                      Change return flight
+                    </a>
+                  )}
+                </div>
+                {b.changeHistory?.length ? (
+                  <p className="mt-3 text-xs text-gray-500">
+                    {b.changeHistory.length} flight{" "}
+                    {b.changeHistory.length === 1 ? "change" : "changes"}{" "}
+                    recorded. Latest adjustment:{" "}
+                    {b.changeHistory[b.changeHistory.length - 1].amountDueCents >
+                    0
+                      ? `+$${(
+                          b.changeHistory[b.changeHistory.length - 1]
+                            .amountDueCents / 100
+                        ).toFixed(2)} charged`
+                      : b.changeHistory[b.changeHistory.length - 1].creditCents >
+                        0
+                      ? `$${(
+                          b.changeHistory[b.changeHistory.length - 1]
+                            .creditCents / 100
+                        ).toFixed(2)} credit`
+                      : "no balance due"}
+                  </p>
+                ) : null}
               </li>
             );
           })}
