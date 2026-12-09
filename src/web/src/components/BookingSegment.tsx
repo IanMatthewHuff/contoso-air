@@ -1,6 +1,5 @@
 import { Flight } from "@/types/flight";
 import { minutesToDuration } from "@/utils/mockFlightGenerator";
-
 import { hashSeat } from "@/utils/mockBookingGenerator";
 
 // Format boarding style with 12h clock: DDMMM h:mm AM (e.g., 07SEP 9:15 AM)
@@ -19,9 +18,11 @@ function formatBoardingDateTime(iso: string) {
 const BookingSegment = ({
   label,
   flight,
+  seats,
 }: {
   label: string;
   flight: Flight;
+  seats?: string[];
 }) => {
   return (
     <div className="relative rounded-xl border border-dashed border-gray-200 p-4 md:p-5 bg-white/60">
@@ -73,7 +74,13 @@ const BookingSegment = ({
           <span className="font-semibold tracking-wide text-gray-500">
             Seats
           </span>
-          <span className="mt-0.5 font-medium">{hashSeat(flight.id)}</span>
+          <span className="mt-0.5 font-medium">
+            {seats === undefined
+              ? hashSeat(flight.id)
+              : seats.length
+                ? seats.join(", ")
+                : "Choose below"}
+          </span>
         </div>
         <div className="flex flex-col">
           <span className="font-semibold tracking-wide text-gray-500">

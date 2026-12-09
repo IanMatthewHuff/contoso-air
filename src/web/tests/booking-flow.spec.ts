@@ -14,6 +14,14 @@ async function waitForPurchaseEnabled(page: Page) {
   return purchase;
 }
 
+async function chooseSeats(page: Page, label: string, count: number) {
+  const seatMap = page.getByRole('group', { name: `${label} seat map` });
+  for (let index = 0; index < count; index += 1) {
+    await seatMap.getByRole('button', { name: /Seat .* available/ }).first().click();
+  }
+  await expect(seatMap.getByText(`Selected ${count} of ${count} traveler seats`)).toBeVisible();
+}
+
 test.describe('End-to-end booking flow', () => {
   test('user can login and book two trips', async ({ page }) => {
     await page.goto('/');
@@ -45,6 +53,10 @@ test.describe('End-to-end booking flow', () => {
     await pickFlight(page, 'CA123');
     await pickFlight(page, 'CA789');
     await page.getByRole('button', { name: 'Continue' }).click();
+    await expect(page.getByRole('group', { name: 'OUTBOUND seat map' })).toBeVisible();
+    await page.getByLabel('Travelers').selectOption('2');
+    await chooseSeats(page, 'OUTBOUND', 2);
+    await chooseSeats(page, 'RETURN', 2);
     const purchase1 = await waitForPurchaseEnabled(page);
     await purchase1.click();
 
@@ -69,6 +81,8 @@ test.describe('End-to-end booking flow', () => {
     await pickFlight(page, 'CA202');
     await pickFlight(page, 'CA101');
     await page.getByRole('button', { name: 'Continue' }).click();
+    await chooseSeats(page, 'OUTBOUND', 1);
+    await chooseSeats(page, 'RETURN', 1);
     const purchase2 = await waitForPurchaseEnabled(page);
     await purchase2.click();
 
